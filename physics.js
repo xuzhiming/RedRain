@@ -1,4 +1,4 @@
-import {clamp} from './route.js'
+import {clamp} from './route.js?v=2'
 export function world(data,floor){
  const W=680,L=W*860+1,index=new Uint32Array(data,0,L),runs=new Uint16Array(data,L*4)
  function free(x,y,h,air){

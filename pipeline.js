@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {mat} from './shaders.js'
+import {mat} from './shaders.js?v=2'
 export function pipeline(renderer,scene,camera,base,active){
  const mirror=new T.PerspectiveCamera(),projection=new T.Matrix4()
  const reflected=new T.WebGLRenderTarget(544,306,{depthBuffer:true})

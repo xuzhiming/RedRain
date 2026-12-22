@@ -1,4 +1,4 @@
-import assets from './sizes.js'
+import assets from './sizes.js?v=2'
 // Undo byte-plane packing of 24-byte vertex records and 32-bit indices.
 export function unpack(name, bytes) {
  const meta=assets[name]
@@ -15,14 +15,54 @@ export function unpack(name, bytes) {
  }
  return out.buffer
 }
-export async function download(name,retry) {
- const response=await fetch('./assets/'+name+'.gz?v='+assets[name].hash,{cache:retry?'reload':'default'})
- if(!response.ok)throw Error(response.status)
- let data=await response.arrayBuffer()
- const header=new Uint8Array(data,0,2)
- if(header[0]===31&&header[1]===139&&data.byteLength!==assets[name].size){
-  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-  data=await new Response(stream).arrayBuffer()
+const waiting=[]
+let running=0
+const sent=new Map()
+export function progress(names){
+ let total=0,done=0
+ for(const name of names){
+  total+=assets[name].packed
+  for(let i=0;i<assets[name].parts;i++)done+=sent.get(name+':'+i)||0
  }
- return unpack(name,data)
+ return [done,total]
+}
+async function part(name,i,retry){
+ if(running>=6)await new Promise(resolve=>waiting.push(resolve))
+ else running++
+ try{
+  const key=name+':'+i
+  const path='./data/'+name+'-'+assets[name].hash+'-'+i+'.bin'
+  for(let n=0;n<3;n++){
+   const stop=new AbortController()
+   let timer
+   function reset(){
+    clearTimeout(timer);timer=setTimeout(()=>stop.abort(),25000)
+   }
+   try{
+    reset()
+    const res=await fetch(path,{signal:stop.signal,cache:n||retry?'reload':'default'})
+    if(!res.ok)throw Error(res.status)
+    const reader=res.body.getReader(),chunks=[]
+    let bytes=0
+    while(true){
+     const {done,value}=await reader.read()
+     if(done)break
+     chunks.push(value);bytes+=value.length;sent.set(key,bytes);reset()
+    }
+    if(bytes!==Math.min(491520,assets[name].packed-i*491520))throw Error('分块不完整')
+    return new Blob(chunks)
+   }catch(error){
+    if(n===2)throw error
+    await new Promise(ok=>setTimeout(ok,350*(n+1)))
+   }finally{clearTimeout(timer)}
+  }
+ }finally{
+  if(waiting.length)waiting.shift()()
+  else running--
+ }
+}
+export async function download(name,retry) {
+ const pieces=await Promise.all(Array.from({length:assets[name].parts},(_,i)=>part(name,i,retry)))
+ const stream=new Blob(pieces).stream().pipeThrough(new DecompressionStream('gzip'))
+ return unpack(name,await new Response(stream).arrayBuffer())
 }

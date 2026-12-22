@@ -1,12 +1,12 @@
-import {download} from './download.js'
-import {walker,room,surface} from './walker.js'
+import {download,progress} from './download.js?v=2'
+import {walker,room,surface} from './walker.js?v=2'
 import {ambience} from './sound.js'
-import {pipeline} from "./pipeline.js"
-import {makeRain,impacts,rainfallMask} from "./rain.js"
-import {world} from './physics.js'
+import {pipeline} from "./pipeline.js?v=2"
+import {makeRain,impacts,rainfallMask} from "./rain.js?v=2"
+import {world} from './physics.js?v=2'
 import * as T from './three.module.min.js'
-import {dome,mat,tick,useBark,halos} from './shaders.js'
-import {clamp,route,trail,deck} from './route.js'
+import {dome,mat,tick,useBark,halos} from './shaders.js?v=2'
+import {clamp,route,trail,deck} from './route.js?v=2'
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=$('map').getContext('2d')
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.032,225),p=cam.position
 const err=e=>{$('wait').hidden=false;$('message').textContent='场景加载失败　'+(e.message||e)+'　请刷新重试'}
@@ -25,7 +25,7 @@ const base=new Map,active=new Map,requests=new Map
 const queue=[],retryAt=new Map()
 let inFlight=0
 async function read(name){
- if(inFlight>=3)await new Promise(ready=>queue.push(ready))
+ if(inFlight>=6)await new Promise(ready=>queue.push(ready))
  else inFlight++
  try{
   for(let i=0;i<4;i++){
@@ -293,14 +293,46 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 async function boot(){
- await Promise.all(['land','basin','roots-low','trail-low','nest-low','crown-low','wild-low','city-low','height','solid','fissure','grate'].map(async name=>{
-  if(name==="grate"){grate=new Uint8Array(await read(name))}else if(name==="fissure"){useBark(await read(name))}else if(name==="solid"){solid=await read(name);rainfallMask(solid)}else if(name==='height'){
-   let h=new Float32Array(await read(name));floor=route(scene,h);mapBase(h)
-  }else{
-   let o=await load(name);base.set(name.split('-')[0],o);scene.add(o)
+ const core=['grate','grain-lite','city-low','land-lite','trail-lite','nest-lite','crown-lite','lab','roots-lite','height','solid']
+ let running=true
+ function update(){
+  if(!running)return
+  const [done,total]=progress(core)
+  $('load').max=total;$('load').value=done
+  $('message').textContent='载入漫游场景　'+(done/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB'
+  requestAnimationFrame(update)
+ }
+ update()
+ try{
+  await Promise.all(core.map(async name=>{
+   if(name==='grate')grate=new Uint8Array(await read(name))
+   else if(name==='grain-lite')useBark(await read(name))
+   else if(name==='solid'){solid=await read(name);rainfallMask(solid)}
+   else if(name==='height'){
+    let h=new Float32Array(await read(name));floor=route(scene,h);mapBase(h)
+   }else{
+    const obj=await load(name)
+    if(name==='lab')active.set(name,obj)
+    else base.set(name.split('-')[0],obj)
+    scene.add(obj)
+   }
+  }))
+ }finally{running=false}
+ draw=pipeline(renderer,scene,cam,base,active);nav=world(solid,floor);avatar=walker(nav,floor)
+ // Replace first-view proxies with the full layers as they arrive.
+ async function upgrade(name){
+  try{
+   if(name==='fissure'){useBark(await read(name));return}
+   const key=name.split('-')[0],obj=await load(name),old=base.get(key)
+   if(old){scene.remove(old);old.traverse(o=>o.geometry.dispose())}
+   base.set(key,obj);obj.visible=!active.has(key);scene.add(obj)
+  }catch(error){
+   console.warn(error)
+   setTimeout(()=>upgrade(name),15000)
   }
-  $('load').value++
- }))
- draw=pipeline(renderer,scene,cam,base,active);nav=world(solid,floor);avatar=walker(nav,floor);go(0);frame(performance.now());$('wait').hidden=true
+ }
+ for(const k of ['land','fissure','trail-low'])upgrade(k)
+ go(0);frame(performance.now());$('wait').hidden=true
+ for(const k of ['nest-low','roots-low','crown-low','wild-low','basin'])upgrade(k)
 }
 boot().catch(err)

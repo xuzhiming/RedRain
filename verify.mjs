@@ -5,10 +5,10 @@ import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {unpack} from './download.js'
 import files from './sizes.js'
-const read=s=>unpack(s,Uint8Array.from(gunzipSync(fs.readFileSync('assets/'+s+'.gz'))).buffer)
+const read=s=>unpack(s,Uint8Array.from(gunzipSync(Buffer.concat(Array.from({length:files[s].parts},(_,i)=>fs.readFileSync('data/'+s+'-'+files[s].hash+'-'+i+'.bin'))))).buffer)
 for(const name of Object.keys(files)){
  const bytes=read(name)
- if(process.argv[2])assert.ok(Buffer.from(bytes).equals(fs.readFileSync(process.argv[2]+'/'+name+'.bin')),name)
+ if(process.argv[2]&&!name.endsWith('-lite'))assert.ok(Buffer.from(bytes).equals(fs.readFileSync(process.argv[2]+'/'+name+'.bin')),name)
 }
 const floor=route({add(){}},new Float32Array(read('height'))),nav=world(read('solid'),floor)
 for(const [x,y,h] of [[0,0],[-1.1,9.9],[7.35,11.88],[11.78,13.97,9.44],[20.2,67,28.4],[0,6],[0,10],[0,16]]){

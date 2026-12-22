@@ -17,9 +17,9 @@ for(let k=0;k<4;k++){
 let tex=new T.DataTexture(bytes,N,N);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
 const uniforms={noiseTex:{value:tex},clock:{value:0}}
 export function useBark(data){
- const bark=new T.DataTexture(new Uint8Array(data),1024,1024);bark.wrapS=bark.wrapT=T.RepeatWrapping
+ const bark=new T.DataTexture(new Uint8Array(data),Math.sqrt(data.byteLength/4),Math.sqrt(data.byteLength/4));bark.wrapS=bark.wrapT=T.RepeatWrapping
  bark.generateMipmaps=true;bark.minFilter=T.LinearMipmapLinearFilter;bark.magFilter=T.LinearFilter;bark.anisotropy=4;bark.needsUpdate=true
- uniforms.fissures={value:bark}
+ uniforms.fissures?.value.dispose();uniforms.fissures={value:bark}
 }
 export function tick(t){uniforms.clock.value=t}
 const common=`
