@@ -34,3 +34,17 @@ const hints=['three.module.min.js','three.core.min.js','download.js?v=2','sizes.
 write('index.html',read('index.html').replace('</head>',[...hints,...preload,'</head>'].join('\n')))
 write('_headers',read('_headers'))
 console.log('Cloudflare build ready:',Object.keys(assets).length,'layers,',fs.readdirSync(root+'/data').length,'parts')
+
+// Exercise the generated downloader before publishing, including multipart layers.
+const {download:loadLayer}=await import('./dist/download.js')
+const originalFetch=globalThis.fetch
+try{
+ globalThis.fetch=async path=>new Response(fs.readFileSync(new URL(path, new URL('./dist/',import.meta.url))))
+ for(const [name,meta] of Object.entries(assets)){
+  const bytes=await loadLayer(name,0)
+  assert.equal(bytes.byteLength,meta.size,name)
+ }
+ console.log('Verified all Cloudflare layer downloads')
+}finally{
+ globalThis.fetch=originalFetch
+}
