@@ -26,7 +26,7 @@ for(const [name,meta] of Object.entries(assets)){
 }
 const download=read('download.js')
 assert.ok(download.includes('Math.min(491520,'))
-write('download.js',download.replace('Math.min(491520,','Math.min('+stride+','))
+write('download.js',download.replaceAll('491520',String(stride)))
 write('sizes.js','export default '+JSON.stringify(assets)+'\n')
 const modules=['app.js','walker.js','route.js','rain.js','sound.js','physics.js','pipeline.js','shaders.js','THREE-LICENSE.txt','three.core.min.js','three.module.min.js']
 for(const f of modules)write(f,read(f))
