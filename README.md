@@ -28,4 +28,4 @@
 
 在仓库根目录运行 `python3 -m http.server 8765 --bind 127.0.0.1`，打开 http://127.0.0.1:8765/ 。运行 `node verify.mjs` 检查模型、碰撞和巡游路线。
 
-Cloudflare Pages 跟踪 main 分支，执行 `node build-cloudflare.mjs`，从 `dist` 发布。构建会校验模型、合并分块，并为带内容指纹的模型设置长期缓存。GitHub Pages 同时从 main 分支根目录自动发布。仓库包含已经打包的网页版资源，运行时不需要 Blender。Three.js 许可见 [THREE-LICENSE.txt](THREE-LICENSE.txt)。
+GitHub 仓库的推送事件通过 Deploy Hook 触发 Cloudflare Pages 构建。发布来源固定为 `main`，推送其他分支也只会重新构建 `main`。Cloudflare 执行 `node build-cloudflare.mjs`，从 `dist` 发布。构建会校验模型、合并分块，并为带内容指纹的模型设置长期缓存。GitHub Pages 同时从 main 分支根目录自动发布。仓库包含已经打包的网页版资源，运行时不需要 Blender。Three.js 许可见 [THREE-LICENSE.txt](THREE-LICENSE.txt)。
