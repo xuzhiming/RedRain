@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>红雨期 · 听澜 | 3D 实时漫游</title>
+<style>
+:root{color-scheme:dark;--mint:#83eadb;--red:#ff7856;--glass:rgba(7,16,20,.77);--line:#d7f9f325}
+*{box-sizing:border-box}body{margin:0;background:#09171d;color:#f3f0e9;font:13px/1.45 -apple-system,"PingFang SC",sans-serif;overflow:hidden;user-select:none}button{color:inherit;font:inherit;cursor:pointer;background:none;border:none;border-radius:6px;padding:8px 11px}button:hover{background:#ffffff1c}button.on{color:var(--mint);background:#89ecdd1a}button:focus-visible{outline:2px solid var(--mint)}
+#scene{position:fixed;inset:0;cursor:grab;width:100%;height:100%;touch-action:none}#scene:active{cursor:grabbing}header,aside,nav,footer,#tips,#wait,#tools,#pad{position:fixed}
+header{top:23px;left:26px;text-shadow:0 1px 9px #000;pointer-events:none}h1{margin:0;font:600 24px/1.25 "Songti SC",serif;letter-spacing:.15em}h1 span{font:500 11px ui-monospace,monospace;letter-spacing:1px;color:#ffb29d;vertical-align:middle}#where{display:inline-block;margin-top:10px;letter-spacing:2px}#status{font:11px ui-monospace,monospace;margin-left:10px;opacity:.85}
+#status:before{content:"";display:inline-block;height:6px;width:6px;background:var(--mint);border-radius:50%;vertical-align:1px;margin-right:6px}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);border-radius:12px;box-shadow:0 6px 20px #0002}
+aside{top:22px;right:22px;padding:10px;width:206px}aside section{display:flex;align-items:center;justify-content:space-between}#map{width:100%;display:block;cursor:crosshair;touch-action:none}#pos{font:11px ui-monospace,monospace;color:var(--mint);text-align:center;padding-top:7px;border-top:1px solid var(--line)}aside button{font:11px ui-monospace;padding:3px 6px;color:#bacacc}#show{position:fixed;right:22px;top:22px}
+nav{bottom:53px;left:50%;transform:translateX(-50%);padding:5px;display:flex;gap:2px;white-space:nowrap}nav button{padding:9px 13px}small{font:11px ui-monospace,monospace;opacity:.6;margin-right:7px}
+footer{bottom:19px;left:0;right:0;text-align:center;pointer-events:none;font-size:12px;letter-spacing:.06em;color:#e9eeee;text-shadow:0 1px 4px black,0 0 10px black}
+#tools{bottom:53px;left:23px;padding:5px}#tips{left:22px;bottom:116px;padding:16px;line-height:2;max-width:300px}#tips b{color:var(--mint);font-weight:500}#wait{inset:0;display:grid;place-content:center;text-align:center;background:#0a191f;z-index:10;letter-spacing:.16em}#wait strong{font:30px "Songti SC";margin-bottom:20px}progress{width:220px;accent-color:#ff9774;margin-top:12px;height:5px}
+#pad{display:none} [hidden]{display:none!important}
+@media(max-width:1040px){#tools{bottom:112px;left:14px}#tips{bottom:169px}aside{width:172px;right:14px;top:14px}header{top:16px;left:16px}nav button{padding:9px 10px}}
+@media(max-width:650px),(pointer:coarse){aside{width:144px}header h1{font-size:19px}header span{display:none}#status{display:block;margin:5px 0}nav{bottom:12px;max-width:96vw;overflow:auto}nav button{padding:9px 7px;font-size:12px}small,footer{display:none}#tools{bottom:71px;left:auto;right:12px}#tips{bottom:125px;left:auto;right:12px}#pad{display:grid;grid-template-columns:repeat(3,36px);gap:2px;bottom:71px;left:14px;touch-action:none;padding:4px}#pad button{touch-action:none;background:#ffffff11;padding:7px}#pos{font-size:9px}aside section{font-size:11px}}
+@media(max-width:650px) and (pointer:fine){#pad{display:none}#tools{left:14px;right:auto}#tips{left:14px;right:auto}}
+@media(min-width:1041px) and (max-width:1140px){#tools{bottom:115px}#tips{bottom:174px}}
+#tools{display:flex;white-space:nowrap}
+@media(min-width:651px) and (max-width:1250px){#tools{bottom:112px;left:16px}#tips{bottom:169px}}
+@media(max-width:650px){#tools button{padding:8px}#tips{max-height:55vh;overflow:auto}nav button{padding:9px 6px}}
+@media(pointer:coarse) and (max-width:760px){#tools{display:grid;grid-template-columns:repeat(3,auto);right:10px}#tools button{padding:7px 5px;font-size:12px}#tips{bottom:157px}}
+</style></head>
+<body>
+<canvas id="scene" aria-label="听澜三维场景"></canvas>
+<header><h1>红雨期 · 听澜 <span>　V10 / 3D</span></h1><span id="where">母树湿地</span><span id="status">加载中</span></header>
+<aside class="glass" id="panel"><section>区域地图<button id="hide" title="收起地图">M　−</button></section><canvas width="400" height="440" id="map" title="点击地图移动到对应位置"></canvas><div id="pos"></div></aside>
+<button class="glass" id="show" hidden>地图 M</button>
+<nav class="glass" id="spots" aria-label="快速抵达"></nav>
+<div id="tools" class="glass"><button id="tour">▷ 巡游</button><button id="jump">跳跃</button><button id="fly">飞行</button><button id="sound">开启声音</button><button id="full">全屏</button><button id="help">?</button></div>
+<div id="tips" class="glass" hidden><b>自由漫游</b><br>W A S D　前后左右移动<br>拖动视角　方向键转向　Shift 加速　空格跳跃<br>F 切换飞行　Q 下降　E 上升<br>M 收放地图　1–6 快速抵达<br>2 对准楼梯，直走进门后左转到工作台。<br>6 直达工作舱。移动或点击开启雨声。<br>点击地图可定位，巡游沿栈道前往环塔。<br>手动移动会退出巡游。遇障会沿边滑动。降落需要脚下有净空。<br>R 回原机位　H 隐藏界面<br><b id="perf"></b></div>
+<div id="pad" class="glass"><button data-k="Q">−</button><button data-k="W">↑</button><button data-k="E">+</button><button data-k="A">←</button><button data-k="S">↓</button><button data-k="D">→</button></div>
+<footer>WASD 移动　·　拖动环视　·　空格跳跃　·　Shift 加速　·　F 飞行　·　Q / E 升降　·　M 地图　·　H 隐藏界面</footer>
+<div id="wait"><strong>听澜</strong><div id="message">正在载入场景</div><progress id="load" max="12" value="0"></progress></div>
+<script type="module" src="app.js"></script></body></html>
