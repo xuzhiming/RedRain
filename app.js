@@ -9,7 +9,12 @@ import {dome,mat,tick,useBark,halos} from './shaders.js?v=2'
 import {clamp,route,trail,deck} from './route.js?v=2'
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=$('map').getContext('2d')
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.032,225),p=cam.position
-const err=e=>{$('wait').hidden=false;$('message').textContent='场景加载失败　'+(e.message||e)+'　请刷新重试'}
+const err=e=>{
+ $('wait').hidden=false;$('wait').classList.remove('ready')
+ $('message').textContent='场景加载失败，请刷新重试'
+ $('retry').hidden=false;console.error(e)
+}
+$('retry').onclick=()=>location.reload()
 window.addEventListener('error',e=>err(e.error||e));window.addEventListener('unhandledrejection',e=>err(e.reason))
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
 let scale=1
@@ -86,9 +91,9 @@ const layers={
  nest:[4,24,17,27,17.7],crown:[2,24,17,27,17.7],wild:[-22,33,30,56,9],city:[-19,21,34,78,24]
 }
 const zone=()=>{let y=-p.z;return room(p.x,y,p.y)?'观测站 · 工作舱':y<8?'母树湿地':p.x<3&&y<21?'观测站':y<20?(p.y>6?'巢殿山谷':'树根拱桥'):y<30?'巢殿山谷':y<43?'高架栈道':y<56?'环塔外环':'环塔内城'}
-function near(key,h){
+function near(key,h,x=p.x,y=-p.z){
  let [l,r,b,t,d]=layers[key]
- return dist(p.x-clamp(p.x,l,r),-p.z-clamp(-p.z,b,t))<d+h
+ return dist(x-clamp(x,l,r),y-clamp(y,b,t))<d+h
 }
 let lastLayer=0,refreshUI=true
 function stream(){
@@ -171,6 +176,7 @@ $('hide').onclick=$('show').onclick=toggleMap
 function press(code){if(journey)cruise(false);keys.add(code)}
 let hidden=false
 window.onkeydown=e=>{
+ if(!$('wait').hidden)return
  if(e.code==='Space'){
   e.preventDefault()
   if(!e.repeat)jump()
@@ -292,47 +298,73 @@ function frame(t){
  }
  requestAnimationFrame(frame)
 }
+// Use the same distance test as stream(), evaluated at the initial spawn.
+function entryLayers(){
+ const [,x,y]=spots[0]
+ return Object.keys(layers).filter(k=>near(k,0,x,y))
+}
+async function prepare(name){
+ if(name==='grate')grate=new Uint8Array(await read(name))
+ else if(name==='fissure')useBark(await read(name))
+ else if(name==='solid'){solid=await read(name);rainfallMask(solid)}
+ else if(name==='height'){
+  const h=new Float32Array(await read(name));floor=route(scene,h);mapBase(h)
+ }else{
+  const obj=await load(name),key=name.split('-')[0]
+  if(name in layers)active.set(name,obj)
+  else base.set(key,obj)
+  scene.add(obj)
+ }
+}
+function showProgress(fraction,label){
+ const pct=Math.min(98,Math.floor(98*fraction))
+ if($('load').value!==pct){$('load').value=pct;$('percent').textContent=pct+'%'}
+ if($('message').textContent!==label)$('message').textContent=label
+}
+async function reveal(){
+ if(!$('retry').hidden)return
+ // Resolve visibility after all requests settle, regardless of completion order.
+ for(const [key,obj] of base)obj.visible=!active.has(key)
+ showProgress(1,'正在准备光影与反射')
+ await new Promise(requestAnimationFrame)
+ draw=pipeline(renderer,scene,cam,base,active)
+ nav=world(solid,floor);avatar=walker(nav,floor)
+ go(0)
+ // Render the real view and its reflection behind the cover before the fade.
+ move(0);tick(performance.now()*.001);hud();draw(performance.now())
+ await new Promise(requestAnimationFrame)
+ if(!$('retry').hidden)return
+ $('load').value=100;$('percent').textContent='100%';$('message').textContent='母树湿地'
+ last=stamp=performance.now();frame(last)
+ $('wait').classList.add('ready')
+ await Promise.all($('wait').getAnimations().map(a=>a.finished.catch(()=>{})))
+ if($('retry').hidden){$('wait').hidden=true;$('viewer').inert=false}
+}
+// These proxies are used only for reflections and distant views at entry.
+const core=['land','fissure','city-low','wild-low','solid','height','grate','trail-lite','roots-lite','nest-lite','crown-lite']
+async function upgrade(name){
+ try{
+  const key=name.split('-')[0],obj=await load(name),old=base.get(key)
+  if(old){scene.remove(old);old.traverse(o=>o.geometry.dispose())}
+  base.set(key,obj);obj.visible=!active.has(key);scene.add(obj)
+ }catch(error){
+  console.warn(error)
+  setTimeout(()=>upgrade(name),15000)
+ }
+}
 async function boot(){
- const core=['grate','grain-lite','city-low','land-lite','trail-lite','nest-lite','crown-lite','lab','roots-lite','height','solid']
- let running=true
+ const names=[...core,...entryLayers()]
+ let timer
  function update(){
-  if(!running)return
-  const [done,total]=progress(core)
-  $('load').max=total;$('load').value=done
-  $('message').textContent='载入漫游场景　'+(done/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB'
-  requestAnimationFrame(update)
+  const [done,total]=progress(names)
+  showProgress(done/total,'正在加载湿地场景')
+  timer=requestAnimationFrame(update)
  }
  update()
  try{
-  await Promise.all(core.map(async name=>{
-   if(name==='grate')grate=new Uint8Array(await read(name))
-   else if(name==='grain-lite')useBark(await read(name))
-   else if(name==='solid'){solid=await read(name);rainfallMask(solid)}
-   else if(name==='height'){
-    let h=new Float32Array(await read(name));floor=route(scene,h);mapBase(h)
-   }else{
-    const obj=await load(name)
-    if(name==='lab')active.set(name,obj)
-    else base.set(name.split('-')[0],obj)
-    scene.add(obj)
-   }
-  }))
- }finally{running=false}
- draw=pipeline(renderer,scene,cam,base,active);nav=world(solid,floor);avatar=walker(nav,floor)
- // Replace first-view proxies with the full layers as they arrive.
- async function upgrade(name){
-  try{
-   if(name==='fissure'){useBark(await read(name));return}
-   const key=name.split('-')[0],obj=await load(name),old=base.get(key)
-   if(old){scene.remove(old);old.traverse(o=>o.geometry.dispose())}
-   base.set(key,obj);obj.visible=!active.has(key);scene.add(obj)
-  }catch(error){
-   console.warn(error)
-   setTimeout(()=>upgrade(name),15000)
-  }
- }
- for(const k of ['land','fissure','trail-low'])upgrade(k)
- go(0);frame(performance.now());$('wait').hidden=true
- for(const k of ['nest-low','roots-low','crown-low','wild-low','basin'])upgrade(k)
+  await Promise.all(names.map(prepare))
+ }finally{cancelAnimationFrame(timer)}
+ await reveal()
+ for(const k of ['basin','trail-low','nest-low','roots-low','crown-low'])upgrade(k)
 }
 boot().catch(err)

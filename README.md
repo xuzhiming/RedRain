@@ -2,7 +2,7 @@
 
 [进入三维漫游 · Cloudflare](https://redrain-ajf.pages.dev/) · [GitHub Pages 备用入口](https://xuzhiming.github.io/RedRain/)
 
-第十版实时场景。请使用支持 WebGL 2 和 DecompressionStream 的现代浏览器。首次加载需要下载场景网格，画面出现后会按位置加载精细模型。
+第十版实时场景。请使用支持 WebGL 2 和 DecompressionStream 的现代浏览器。进入前会载入原机位的精细模型和树皮贴图，完成首帧渲染后自动进入。远景仍按位置分层加载。
 
 ## 操作
 

@@ -32,6 +32,7 @@ const modules=['app.js','walker.js','route.js','rain.js','sound.js','physics.js'
 for(const f of modules)write(f,read(f))
 const hints=['three.module.min.js','three.core.min.js','download.js?v=2','sizes.js?v=2'].map(f=>'<link rel="modulepreload" href="./'+f+'">')
 write('index.html',read('index.html').replace('</head>',[...hints,...preload,'</head>'].join('\n')))
+fs.copyFileSync('arrival.jpg',root+'/arrival.jpg')
 write('_headers',read('_headers'))
 console.log('Cloudflare build ready:',Object.keys(assets).length,'layers,',fs.readdirSync(root+'/data').length,'parts')
 
