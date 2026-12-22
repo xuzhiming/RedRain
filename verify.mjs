@@ -10,6 +10,27 @@ for(const name of Object.keys(files)){
  const bytes=read(name)
  if(process.argv[2]&&!name.endsWith('-lite'))assert.ok(Buffer.from(bytes).equals(fs.readFileSync(process.argv[2]+'/'+name+'.bin')),name)
 }
+// At water level below the viaduct, multiple flattened faces used to fight
+// for the same depth. Probe the actual triangle interiors in both LODs.
+for(const name of ['wild','wild-low']){
+ const data=read(name),[nv,ni]=new Uint32Array(data,0,2)
+ const p=new Float32Array(data,8,nv*6),idx=new Uint32Array(data,8+nv*24,ni)
+ const probes=[[22.23,32.023],[27.03,31.823],[17.43,47.123],[12.53,54.423]]
+ const hits=probes.map(()=>0)
+ for(let i=0;i<ni;i+=3){
+  const a=6*idx[i],b=6*idx[i+1],c=6*idx[i+2]
+  if(Math.max(Math.abs(p[a+1]),Math.abs(p[b+1]),Math.abs(p[c+1]))>1e-6)continue
+  const ux=p[b]-p[a],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vz=p[c+2]-p[a+2]
+  const det=ux*vz-uz*vx
+  if(Math.abs(det)<1e-8)continue
+  probes.forEach(([x,y],j)=>{
+   const dx=x-p[a],dz=-y-p[a+2]
+   const u=(dx*vz-dz*vx)/det,v=(ux*dz-uz*dx)/det
+   if(u>0&&v>0&&u+v<1)hits[j]++
+  })
+ }
+ assert.ok(hits.every(n=>n<=1),name+' overlapping waterline faces: '+hits)
+}
 const floor=route({add(){}},new Float32Array(read('height'))),nav=world(read('solid'),floor)
 for(const [x,y,h] of [[0,0],[-1.1,9.9],[7.35,11.88],[11.78,13.97,9.44],[20.2,67,28.4],[0,6],[0,10],[0,16]]){
  const dest=nav.safe(x,y,h,!!h)

@@ -77,10 +77,10 @@ export default {
     "mesh": true
   },
   "wild-low": {
-    "size": 3230012,
-    "packed": 1361488,
+    "size": 3155876,
+    "packed": 1338993,
     "parts": 3,
-    "hash": "4a5e5c809b8a",
+    "hash": "ea116a24fed1",
     "mesh": true
   },
   "city-low": {
@@ -147,10 +147,10 @@ export default {
     "mesh": true
   },
   "wild": {
-    "size": 12964004,
-    "packed": 5393303,
+    "size": 12756392,
+    "packed": 5304065,
     "parts": 11,
-    "hash": "dfcde8cefdb6",
+    "hash": "21923d53e5af",
     "mesh": true
   },
   "city": {
@@ -175,10 +175,10 @@ export default {
     "mesh": false
   },
   "solid": {
-    "size": 4745296,
-    "packed": 1091593,
+    "size": 4858316,
+    "packed": 1157214,
     "parts": 3,
-    "hash": "7842f59bcca1",
+    "hash": "fb5bd00a59b8",
     "mesh": false
   },
   "fissure": {
