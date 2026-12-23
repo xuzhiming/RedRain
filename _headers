@@ -7,3 +7,5 @@
   Cache-Control: no-cache
 /*.js
   Cache-Control: no-cache
+/deployment.txt
+  Cache-Control: no-store

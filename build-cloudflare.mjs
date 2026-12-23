@@ -49,3 +49,8 @@ try{
 }finally{
  globalThis.fetch=originalFetch
 }
+
+// Publish the revision only after the complete asset bundle passes verification.
+const revision=process.env.CF_PAGES_COMMIT_SHA || 'local'
+if(process.env.CF_PAGES)assert.match(revision,/^[a-f0-9]{40}$/)
+write('deployment.txt',revision+'\n')

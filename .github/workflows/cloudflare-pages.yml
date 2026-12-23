@@ -1,0 +1,57 @@
+name: Deploy Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event.deleted != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cloudflare-pages-production
+      cancel-in-progress: true
+    steps:
+      - name: Check that this commit is still on top of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::error::This run is outdated. Use Run workflow on main to deploy the latest commit."
+            exit 1
+          fi
+
+      - name: Trigger the RedRain production build
+        env:
+          DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [[ ! "$DEPLOY_HOOK" =~ ^https://api\.cloudflare\.com/client/v4/pages/webhooks/deploy_hooks/[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::Missing or invalid CLOUDFLARE_PAGES_DEPLOY_HOOK secret."
+            exit 1
+          fi
+          status=$(printf 'url = "%s"\n' "$DEPLOY_HOOK" | curl --config - --silent --show-error \
+            --request POST --max-time 30 --output /dev/null --write-out '%{http_code}')
+          if [[ "$status" != 2?? ]]; then
+            echo "::error::Cloudflare rejected the build request (HTTP $status)."
+            exit 1
+          fi
+
+      - name: Confirm the production site serves this commit
+        run: |
+          site=https://redrain-ajf.pages.dev
+          for attempt in {1..48}; do
+            url="$site/deployment.txt?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+            if version=$(curl --fail --silent --max-time 8 "$url") && [[ "$version" == "$GITHUB_SHA" ]]; then
+              echo "Published [$GITHUB_SHA]($site/) to Cloudflare Pages." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Production did not serve $GITHUB_SHA in time. Check the redrain build logs in Cloudflare Pages."
+          exit 1
