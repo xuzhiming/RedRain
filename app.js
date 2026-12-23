@@ -1,12 +1,12 @@
-import {download,progress} from './download.js?v=2'
-import {walker,room,surface} from './walker.js?v=2'
+import {download,progress} from './download.js?v=4'
+import {walker,room,surface} from './walker.js?v=4'
 import {ambience} from './sound.js'
-import {pipeline} from "./pipeline.js?v=2"
-import {makeRain,impacts,rainfallMask} from "./rain.js?v=2"
-import {world} from './physics.js?v=2'
+import {pipeline} from "./pipeline.js?v=4"
+import {makeRain,impacts,rainfallMask} from "./rain.js?v=4"
+import {world} from './physics.js?v=4'
 import * as T from './three.module.min.js'
-import {dome,mat,tick,useBark,halos} from './shaders.js?v=2'
-import {clamp,route,trail,deck} from './route.js?v=2'
+import {dome,mat,tick,useBark,halos} from './shaders.js?v=4'
+import {clamp,route,trail,deck} from './route.js?v=4'
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=$('map').getContext('2d')
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.032,225),p=cam.position
 const err=e=>{

@@ -10,6 +10,23 @@ for(const name of Object.keys(files)){
  const bytes=read(name)
  if(process.argv[2]&&!name.endsWith('-lite'))assert.ok(Buffer.from(bytes).equals(fs.readFileSync(process.argv[2]+'/'+name+'.bin')),name)
 }
+// Petal coordinates and anther emission must survive both mesh detail levels.
+for(const name of ['roots','roots-low','crown','crown-low']){
+ const data=read(name),[nv,ni]=new Uint32Array(data,0,2)
+ const v=new Uint8Array(data,8,nv*24),idx=new Uint32Array(data,8+nv*24,ni)
+ let petals=0,anthers=0,minU=255,maxU=0,minV=255,maxV=0
+ for(const i of idx){
+  assert.ok(i<nv,name)
+  const k=i*24
+  if(v[k+15]===8&&v[k+23]>0)anthers++
+  if(v[k+15]!==7)continue
+  petals++
+  minU=Math.min(minU,v[k+20]);maxU=Math.max(maxU,v[k+20])
+  minV=Math.min(minV,v[k+21]);maxV=Math.max(maxV,v[k+21])
+ }
+ assert.ok(petals&&anthers&&minU===0&&minV===0&&maxU===255&&maxV===255,name)
+}
+console.log('PASS  lily UVs, pollen and mesh indices at both detail levels')
 // At water level below the viaduct, multiple flattened faces used to fight
 // for the same depth. Probe the actual triangle interiors in both LODs.
 for(const name of ['wild','wild-low']){

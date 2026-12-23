@@ -1,4 +1,4 @@
-import {trail} from "./route.js?v=2"
+import {trail} from "./route.js?v=4"
 // Heights are eye elevations in metres. Sample the full body on the way up
 // and down, including the clearance above the head under the station canopy.
 export function walker(nav,floor){

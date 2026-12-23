@@ -58,7 +58,7 @@ void main(){
   wp.x+=bend*min(.012,max(0.,wp.y)*.03)*smoothstep(.12,.4,pigment.g);
  }
  base=pigment.rgb*pigment.rgb;
- light=glow.rgb*glow.rgb*8.8;
+ light=tag==7.?glow.rgb:glow.rgb*glow.rgb*8.8;
  em=glow.w*5.31;
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`,fragmentShader:common+`
@@ -74,6 +74,22 @@ vec3 planar(vec3 p,vec2 distortion){
  vec3 reflected=texture2D(mirrorMap,clamp(m,.001,.999)).rgb;
  float vis=smoothstep(.0,.04,edge)*(1.-smoothstep(7.,9.,cameraPosition.y))*smoothstep(-39.,-36.,cameraPosition.z)*step(.02,clip.w);
  return reflected*reflected*vis;
+}
+// UV coordinates are per petal, so veins stay attached to its folds.
+vec3 lace(vec2 uv,float seed){
+ vec2 g=uv*vec2(21.,10.)+vec2(seed*37.,seed*19.);
+ g+=.22*vec2(sin(g.y*1.35+g.x*.45),sin(g.x*1.08+seed*3.));
+ vec2 ij=floor(g),xy=fract(g);
+ float first=9.,second=9.,tone=0.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+  vec2 offset=vec2(float(x),float(y));
+  vec3 h=fract(vec3((ij+offset).xyx)*vec3(.1031,.11369,.13787));
+  h+=dot(h,h.yzx+19.19);h=fract((h.xxy+h.yxx)*h.zyx);
+  vec2 d=offset+.16+.68*h.xy-xy;
+  float f=dot(d,d);
+  if(f<first){second=first;first=f;tone=h.z;}else second=min(second,f);
+ }
+ return vec3(sqrt(max(first,0.)),sqrt(second)-sqrt(max(first,0.)),tone);
 }
 vec2 ripple(vec2 xy,float phase){
  vec2 cell=floor(xy),d=fract(xy)-.5;
@@ -121,7 +137,7 @@ void main(){
   float moss=smoothstep(.54,.81,.43*fleck+.55*stain.r+.23*n.y);
   col=mix(col,vec3(.042,.058,.024),moss*.72);
   col*=.094+1.91*surf.r*surf.r+.16*fleck;
-  n=normalize(n+bn*1.26);
+  n=normalize(n+bn*.85);
   wet=(.18+.8*smoothstep(.18,.68,grain.y))*(1.-.79*moss);
  }
  if(id==1){
@@ -137,7 +153,7 @@ void main(){
    n=normalize(n+vec3(grain.zw-.5,0.)*(.06+.25*pits));
   }
  }
- if(id==5){wet=.36;col*=vec3(.87,.59,.58)*(.67+.48*grain.g);}
+ if(id==5){wet=.52;col*=vec3(.56,.54,.64)*(.67+.48*grain.g);}
  if(id==3){
   wet=.15+.34*surf.a;col*=.38+1.25*fleck;
   n=normalize(n+.34*bn);
@@ -216,13 +232,22 @@ void main(){
   float ridge=smoothstep(.22,.73,surf.r)*(.29+.85*grain.y);
   float arch=smoothstep(1.9,3.3,wp.y)*(1.-smoothstep(5.,11.,-wp.z));
   c+=vec3(.119,.094,.088)*arch*ridge*(.14+.86*abs(n.x));
-  c*=.51+.73*ridge;
+  c*=.4+.66*ridge;
+  float furrow=texture2D(fissures,wp.xy*vec2(1.43,.49)+grain.xy*.034).r;
+  float humus=smoothstep(.51,.78,stain.g*.42+fleck*.55+.23*n.y);
+  vec3 patina=mix(vec3(.018,.006,.007),vec3(.021,.033,.007),humus);
+  c+=patina*(.44+1.51*ridge)*(.23+furrow)*(.25+.75*ao);
+  c*=.29+.82*furrow+.32*fleck;
+  vec3 rimDir=normalize(vec3(-.52,.31,-.8));
+  c+=vec3(.85,.211,.24)*wet*pow(max(0.,dot(refl,rimDir)),19.)*ridge;
+  c+=vec3(.142,.067,.104)*pow(f,3.)*wet*ridge;
+  c+=vec3(.43,.58,.68)*pow(max(0.,dot(refl,normalize(vec3(.18,.92,-.31)))),52.)*wet*ridge;
  }
  if(id==3 && em<.2){
   c*=.72+grain.g*.59;
   c+=vec3(.29,.37,.44)*pow(max(0.,dot(refl,normalize(vec3(.38,.67,-.485)))),24.)*max(0.,n.y)*surf.r;
  }
- if(id==5)c+=vec3(.36,.051,.036)*pow(max(0.,1.-abs(dot(V,n))),3.)*base.r;
+ if(id==5)c+=vec3(.14,.051,.056)*pow(max(0.,1.-abs(dot(V,n))),3.)*base.r;
 
  c+=vec3(.64,.88,1.)*pow(max(0.,dot(refl,normalize(vec3(-.22,.53,.76)))),48.)*wet*variation*.48;
  c+=vec3(1.,.215,.096)*pow(max(0.,dot(refl,normalize(vec3(.64,.45,-.34)))),33.)*wet*.42;
@@ -232,6 +257,39 @@ void main(){
   if(id==1&&wp.y>3.95&&wp.z< -11.&&wp.x<2.)c*=.51;
   if(id==3)c*=vec3(.98,.94,1.);
  }
+ // The three material channels used for light on bark carry blade coordinates
+ // on lilies. Keep the pollen glow confined to the throat and anthers.
+ if(id==7){
+  vec2 blade=light.xy;
+  float t=blade.x,edge=abs(blade.y*2.-1.);
+  vec3 cell=lace(blade,light.z);
+  float open=smoothstep(.19,.64,t)*(1.-smoothstep(.86,.99,edge))*(1.-smoothstep(.94,1.,t));
+  float fine=1.-smoothstep(.36,.97,length(fwidth(blade)*vec2(21.,10.)));
+  float pore=(.106+.228*cell.z)*open*fine;
+  if(cell.x<pore&&cell.y>.061)discard;
+  float wire=1.-smoothstep(.012,.103,cell.y);
+  float border=smoothstep(.86,.995,edge)+1.-smoothstep(.0,.028,edge);
+  float veins=max(wire*open*fine,border*.85);
+  float thickness=smoothstep(.03,1.,t*.77+.37*edge+.14*(grain.g-.5));
+  vec3 skin=mix(vec3(.075,.002,.009),vec3(.384,.101,.136),thickness*thickness);
+  skin*=.64+.47*cell.z+.16*surf.r;
+  float through=.25+.49*abs(dot(n,L))+.34*max(0.,n.y);
+  vec3 pearl=vec3(.97,.594,.52)*(.54+.72*t);
+  c=mix(skin,pearl,veins*(.25+.58*thickness))*through;
+  c+=vec3(.61,.194,.155)*pow(f,3.)*(.2+.8*thickness);
+  c+=vec3(1.14,.128,.072)*exp(-7.2*t)*(.95+.24*edge);
+  c+=vec3(1.,.87,.86)*gloss*.69;
+  c+=vec3(.66,.72,.86)*pow(max(refl.y,0.),13.)*(.09+.37*veins)*grain.b;
+  c+=vec3(1.53,.62,.54)*smoothstep(6.,15.,depth)*exp(-3.55*t);
+  c+=vec3(.51,.63,.83)*pow(max(dot(refl,normalize(vec3(-.4,.64,.5))),0.),53.)*.74;
+ }
+ if(id==8)c=base*em*vec3(1.76,1.19,1.26)+vec3(.51,.085,.043)*max(n.y,0.);
+ if(id==9){
+  float flecks=smoothstep(.26,.81,.47*surf.r+.53*grain.g);
+  c=vec3(.054,.008,.012)+vec3(3.6,1.23,.728)*pow(flecks,3.);
+  c+=vec3(.89,.95,1.15)*(gloss+.34*pow(f,4.));
+ }
+ if(id==10)c=vec3(.08,.042,.065)+vec3(.69,.81,.93)*(.84*pow(f,3.)+3.2*gloss+.66*pow(max(refl.y,0.),7.));
  c=pow(max(vec3(.0001),c/(c+.78)),vec3(.532));
  if(id==2||id==1||id==3){
   float skySpec=pow(max(0.,refl.y),6.)+.67*pow(max(dot(refl,normalize(vec3(-.37,.76,-.21))),0.),12.);
@@ -252,7 +310,23 @@ void main(){
  }
  if(wp.y<1.5&&wp.z< -14.)mist+=vec3(.092,.128,.134)*smoothstep(17.,32.,depth);
 
+ // Separate the dark lower boughs from the high tree line behind them.
+ float gap=smoothstep(8.,13.,wp.x)*smoothstep(4.,7.,wp.y);
+ float veil=gap*smoothstep(17.,24.,-wp.z);
+ haze=mix(haze, .72, veil*.61);
+ mist=mix(mist,vec3(.42,.566,.594),veil*.58);
+ if(id==2)haze*=1.-gap*(1.-smoothstep(16.75,19.,-wp.z))*.47;
+ if(id==7||id==8||id==9)haze*=.56;
+ if(id==2&&wp.z< -12.&&wp.z> -17.6&&wp.x>8.){
+  float rim=pow(max(0.,dot(refl,normalize(vec3(.74,.41,-.59)))),26.);
+  c+=vec3(.48,.19,.22)*rim*(.29+grain.b);
+ }
  mist+=vec3(.072,.014,.005)*smoothstep(.54,.93,bank);
+ if(id==2||id==3){
+  float bankLight=1.-smoothstep(3.,9.,-wp.z);
+  c*=mix(vec3(1.),vec3(.72,.76,.76),bankLight);
+  c+=vec3(.64,.83,.86)*pow(max(0.,dot(refl,normalize(vec3(.15,.71,-.69)))),36.)*wet*bankLight*smoothstep(.39,.69,surf.r);
+ }
  gl_FragColor=vec4(mix(c,mist,haze),1.);
 }`})
 export {uniforms}

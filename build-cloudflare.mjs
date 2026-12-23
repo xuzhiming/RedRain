@@ -30,7 +30,7 @@ write('download.js',download.replaceAll('491520',String(stride)))
 write('sizes.js','export default '+JSON.stringify(assets)+'\n')
 const modules=['app.js','walker.js','route.js','rain.js','sound.js','physics.js','pipeline.js','shaders.js','THREE-LICENSE.txt','three.core.min.js','three.module.min.js']
 for(const f of modules)write(f,read(f))
-const hints=['three.module.min.js','three.core.min.js','download.js?v=2','sizes.js?v=2'].map(f=>'<link rel="modulepreload" href="./'+f+'">')
+const hints=['three.module.min.js','three.core.min.js','download.js?v=4','sizes.js?v=4'].map(f=>'<link rel="modulepreload" href="./'+f+'">')
 write('index.html',read('index.html').replace('</head>',[...hints,...preload,'</head>'].join('\n')))
 fs.copyFileSync('arrival.jpg',root+'/arrival.jpg')
 write('_headers',read('_headers'))

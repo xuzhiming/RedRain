@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {uniforms,rnd} from './shaders.js?v=2'
+import {uniforms,rnd} from './shaders.js?v=4'
 
 const attr=(g,name,values,n)=>g.setAttribute(name,new T.Float32BufferAttribute(values,n))
 export function rainfallMask(data){
