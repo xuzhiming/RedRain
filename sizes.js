@@ -7,10 +7,10 @@ export default {
     "mesh": true
   },
   "roots-lite": {
-    "size": 1235768,
-    "packed": 564094,
+    "size": 1162220,
+    "packed": 527759,
     "parts": 2,
-    "hash": "fadafb0f70ba",
+    "hash": "f11bb38cb779",
     "mesh": true
   },
   "trail-lite": {
@@ -21,17 +21,17 @@ export default {
     "mesh": true
   },
   "nest-lite": {
-    "size": 237896,
-    "packed": 109558,
+    "size": 222200,
+    "packed": 103088,
     "parts": 1,
-    "hash": "18471ea79f2d",
+    "hash": "d35ad31a9759",
     "mesh": true
   },
   "crown-lite": {
-    "size": 85460,
-    "packed": 45785,
+    "size": 85256,
+    "packed": 46056,
     "parts": 1,
-    "hash": "e889f7372782",
+    "hash": "7e402334c05c",
     "mesh": true
   },
   "land": {
@@ -49,10 +49,10 @@ export default {
     "mesh": true
   },
   "roots-low": {
-    "size": 5527088,
-    "packed": 2314966,
+    "size": 4882976,
+    "packed": 2044257,
     "parts": 5,
-    "hash": "3e61c8abe279",
+    "hash": "5fa362e03ec5",
     "mesh": true
   },
   "trail-low": {
@@ -63,24 +63,24 @@ export default {
     "mesh": true
   },
   "nest-low": {
-    "size": 4257392,
-    "packed": 1710545,
+    "size": 3926252,
+    "packed": 1600506,
     "parts": 4,
-    "hash": "77156223c867",
+    "hash": "b69473146b64",
     "mesh": true
   },
   "crown-low": {
-    "size": 4312316,
-    "packed": 1738753,
+    "size": 4218356,
+    "packed": 1704536,
     "parts": 4,
-    "hash": "9aeed0cbfd24",
+    "hash": "baa8a1bcee00",
     "mesh": true
   },
   "wild-low": {
-    "size": 3155876,
-    "packed": 1338993,
+    "size": 3053084,
+    "packed": 1290766,
     "parts": 3,
-    "hash": "ea116a24fed1",
+    "hash": "18a621c1407e",
     "mesh": true
   },
   "city-low": {
@@ -91,10 +91,10 @@ export default {
     "mesh": true
   },
   "roots": {
-    "size": 14673728,
-    "packed": 5534620,
-    "parts": 12,
-    "hash": "f9492ba71d4a",
+    "size": 13798772,
+    "packed": 5184174,
+    "parts": 11,
+    "hash": "b692000e3544",
     "mesh": true
   },
   "moss": {
@@ -133,24 +133,24 @@ export default {
     "mesh": true
   },
   "nest": {
-    "size": 15981824,
-    "packed": 6822776,
-    "parts": 14,
-    "hash": "fb984d30664e",
+    "size": 18074312,
+    "packed": 7272358,
+    "parts": 15,
+    "hash": "aba88f0829e5",
     "mesh": true
   },
   "crown": {
-    "size": 22411388,
-    "packed": 8501056,
+    "size": 22885364,
+    "packed": 8663635,
     "parts": 18,
-    "hash": "28a6157c6c4a",
+    "hash": "2cae8deda267",
     "mesh": true
   },
   "wild": {
-    "size": 12756392,
-    "packed": 5304065,
-    "parts": 11,
-    "hash": "21923d53e5af",
+    "size": 13702892,
+    "packed": 5500172,
+    "parts": 12,
+    "hash": "4cd5d6b05157",
     "mesh": true
   },
   "city": {
@@ -175,10 +175,10 @@ export default {
     "mesh": false
   },
   "solid": {
-    "size": 4870520,
-    "packed": 1163877,
+    "size": 4855100,
+    "packed": 1158004,
     "parts": 3,
-    "hash": "df1b1e9b77bc",
+    "hash": "75c0b17e0703",
     "mesh": false
   },
   "fissure": {

@@ -1,4 +1,4 @@
-import assets from './sizes.js?v=4'
+import assets from './sizes.js?v=5'
 // Undo byte-plane packing of 24-byte vertex records and 32-bit indices.
 export function unpack(name, bytes) {
  const meta=assets[name]

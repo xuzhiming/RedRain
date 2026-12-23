@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {mat,rnd} from './shaders.js?v=4'
+import {mat,rnd} from './shaders.js?v=5'
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),smooth=t=>(t=clamp(t,0,1),t*t*(3-2*t))
 export const trail=y=>{
  const road=.74*y-1.06+.36*Math.sin(y*1.06)

@@ -53,12 +53,16 @@ void main(){
  N=shade.xyz*2.-1.;
  ao=shade.w;
  tag=floor(pigment.a*255.+.5);
+ if(tag==11.){
+  // Hold the attachment point still as each blade bends in the rain.
+  wp.x+=.006*glow.x*glow.x*sin(clock*1.85+wp.x*3.+wp.z*2.);
+ }
  if(tag==3. && shade.w>.25){
   float bend=sin(clock*1.73+position.x*2.9+position.z*1.7)+.4*sin(clock*3.1+position.z*6.);
   wp.x+=bend*min(.012,max(0.,wp.y)*.03)*smoothstep(.12,.4,pigment.g);
  }
  base=pigment.rgb*pigment.rgb;
- light=tag==7.?glow.rgb:glow.rgb*glow.rgb*8.8;
+ light=(tag==7.||tag==11.)?glow.rgb:glow.rgb*glow.rgb*8.8;
  em=glow.w*5.31;
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`,fragmentShader:common+`
@@ -108,6 +112,9 @@ void main(){
  vec3 fn=normalize(cross(dFdx(wp),dFdy(wp)));
  vec3 norm=length(N)<.1?fn:normalize(N);if(dot(norm,V)<0.)norm*=-1.;
  int id=int(tag+.5);
+ bool frond=id==11;
+ vec2 leafUV=light.xy;
+ if(frond)id=3;
  vec3 n=normalize(mix(norm,fn,id==1?(wp.z> -10.&&wp.x<1.&&wp.y>.16?.25:.94):.15));
  vec2 uv=wp.xz+wp.y*vec2(.447,.86);
  vec4 grain=texture2D(noiseTex,uv*.344);
@@ -169,7 +176,8 @@ void main(){
  vec3 L=normalize(vec3(.36,.8,-.57));
  float dotL=max(0.,dot(n,L));
  float f=clamp(1.-dot(n,V),0.,1.);
- vec3 irradiance=vec3(.086,.11,.133)*(.72+.51*n.y)+vec3(.8,.907,1.02)*dotL*ao+light*vec3(.72,.54,.56);
+ vec3 illumination=frond?vec3(0.):light;
+ vec3 irradiance=vec3(.086,.11,.133)*(.72+.51*n.y)+vec3(.8,.907,1.02)*dotL*ao+illumination*vec3(.72,.54,.56);
  irradiance*=.28+.84*ao;
  if(id==5||id==3)irradiance+=vec3(.45,.26,.178)*abs(dot(n,L));
  float variation=clamp(.95+1.91*(grain.y-.5)+1.18*(stain.x-.5)+.44*(grain.w-.5),.27,1.81);
@@ -183,7 +191,7 @@ void main(){
  if(id==3)c+=col*vec3(.65,.75,.43)*pow(max(dot(V,-L),0.),3.)*ao;
  float gloss=pow(max(dot(refl,L),0.),id==1?65.:36.);
  c+=wet*vec3(.69,.79,.93)*(.012+.55*pow(f,5.)+.84*gloss)*max(0.,refl.y)*ao;
- c+=light*(.005+.056*pow(f,3.))*wet*ao;
+ c+=illumination*(.005+.056*pow(f,3.))*wet*ao;
  if(id==1||id==2||id==3||id==0){
   float rim=pow(max(0.,dot(refl,normalize(vec3(.72,.69,-.23)))),18.);
   c+=vec3(.64,.83,1.)*(.16+1.35*opening)*wet*rim*(.12+.88*surf.r)*(.33+ao);
@@ -246,6 +254,16 @@ void main(){
  if(id==3 && em<.2){
   c*=.72+grain.g*.59;
   c+=vec3(.29,.37,.44)*pow(max(0.,dot(refl,normalize(vec3(.38,.67,-.485)))),24.)*max(0.,n.y)*surf.r;
+ }
+ if(frond){
+  float u=leafUV.x,across=abs(2.*leafUV.y-1.);
+  float width=max(.015,fwidth(across));
+  float rib=1.-smoothstep(.01,.047+width,across);
+  float ribs=pow(max(0.,cos(39.*u-5.3*across)),9.)*(1.-smoothstep(.05,.22,fwidth(u)));
+  float backlit=abs(dot(n,L));
+  c+=base*(.15+.38*backlit)*(.35+.65*u);
+  c+=vec3(.105,.128,.036)*(.74*rib+.32*ribs)*(.2+.8*backlit)*(1.-smoothstep(.09,.6,width));
+  c+=vec3(.21,.26,.28)*gloss*ao;
  }
  if(id==5)c+=vec3(.14,.051,.056)*pow(max(0.,1.-abs(dot(V,n))),3.)*base.r;
 

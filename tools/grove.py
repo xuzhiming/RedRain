@@ -1,6 +1,6 @@
 """Build the two wetland plant LODs in Blender. Units are metres, Z up.
 Run from RedRain using blender -b -t 4 --factory-startup -P pages/tools/grove.py.
-botany/source contains the V10 pre-botany streams, including their baked lighting.
+Run epiphytes.py first on the V10 scene to index the pre-botany streams.
 """
 import bpy, random, numpy as np
 from pathlib import Path
@@ -121,13 +121,95 @@ def lily(x,y,z,r,seed,focus=False,tilt=.1,count=7):
   tube(q,.0082*r,.0036*r,thread,6,0,lambda t:(0,0,0,int(39+23*t)))
   bead(q[-1],r*.016,r*.022,pearl,8,(0,0,0,105))
  bead(p+Z*.035*r,.077*r,.061*r,thread,11,(0,0,0,60))
+# Shared folded blade profile. UV.x follows the midrib and UV.y crosses the blade.
+# A narrow base and a tapered tip let foliage render from either side without alpha.
+palette=[(82,111,56),(57,93,63),(98,117,57),(70,97,49),(68,106,74),(114,114,54)]
+def blade(base,axis,normal,w,color,u,detail=True):
+ length=axis.length
+ side=axis.cross(normal).normalized()
+ if side.length<.1:side=axis.orthogonal().normalized()
+ face=side.cross(axis).normalized()
+ arch=u.uniform(.09,.31)*length
+ twist=u.uniform(-.29,.29)
+ curl=side*(length*u.uniform(-.16,.16))-Z*(length*u.uniform(.08,.37))
+ def point(t,s):
+  mid=base+axis*t+face*(arch*sin(pi*t))+curl*t*t
+  wide=w*abs(sin(pi*t))**.81
+  tint=.66+.47*t+.09*abs(s)
+  rgb=tuple(round(k*tint) for k in color)
+  return vert(mid+wide*(side*s+face*(twist*t*s-.26*abs(s))),(*rgb,11),(round(t*255),round(127.5*(s+1)),0,0))
+ i=point(0,0)
+ if not detail:
+  point(.46,-1);point(1,0);point(.46,1);quad(i,i+1,i+2,i+3)
+  return
+ for t in (.34,.68):
+  for s in (-1,0,1):point(t,s)
+ point(1,0)
+ faces.extend([(i,i+1,i+2),(i,i+2,i+3)])
+ quad(i+1,i+4,i+5,i+2);quad(i+2,i+5,i+6,i+3)
+ faces.extend([(i+4,i+7,i+5),(i+5,i+7,i+6)])
+
+def spray(anchor,normal,size,seed,fern=False):
+ u=random.Random(seed)
+ side=normal.orthogonal().normalized()
+ plane=normal.cross(side)
+ phase=u.uniform(0,tau)
+ color=u.choice(palette)
+ if fern and not low:
+  out=normal*.63+(side*cos(phase)+plane*sin(phase))*.72
+  across=out.cross(Z+normal*.3).normalized()
+  stem=[anchor+size*(out*t+Z*(.29*t-.75*t*t)) for t in [i/8 for i in range(9)]]
+  tube(stem,.022*size,.004*size,(62,84,36,3),4)
+  for j in range(2,8):
+   s=(-1)**j
+   d=(out*.52+across*s*.79-Z*.36)*size*(1.-.061*j)*u.uniform(.38,.64)
+   blade(stem[j],d,Z+normal*.64,d.length*u.uniform(.16,.25),color,u)
+  blade(stem[-1],(out-Z*.81)*size*.24,Z+normal*.55,size*.049,color,u)
+  return
+ count=1 if low else (u.randint(3,6) if size>.115 else u.randint(2,4))
+ for j in range(count):
+  a=phase+2.4*j+u.uniform(-.27,.27)
+  spread=side*cos(a)+plane*sin(a)
+  d=(spread*u.uniform(.57,1.05)+normal*u.uniform(.36,.85)+Z*.11)*size*u.uniform(.65,1.16)
+  blade(anchor,d,normal+Z*.47,d.length*u.uniform(.124,.261),color,u,not low and size>.091)
+
+def colonize(asset,sites,v,tri):
+ from mathutils.bvhtree import BVHTree
+ # Project each original moss site onto the closest surviving trunk or vine.
+ # Even neighbouring pieces with shared vertices have an actual point of contact.
+ pos=v[:,:12].copy().view('f')[:,[0,2,1]]*[1,-1,1]
+ woodFaces=tri[np.isin(v[tri[:,0],15],[2,3])]
+ used,remap=np.unique(woodFaces,return_inverse=True)
+ accel=BVHTree.FromPolygons(pos[used].tolist(),remap.reshape(-1,3).tolist(),all_triangles=True)
+ seen=set()
+ for i,(x,y,z,r,group) in enumerate(sites):
+  seed=1901+i*3+int(group)*41531
+  u=random.Random(seed)
+  if r<(.082 if low else .022) or z<.15:continue
+  if low and u.random()<.38:continue
+  p=V((x,y,z))
+  hit,n,_,distance=accel.find_nearest(p)
+  if distance>max(.11,r*2.6) or n.length<.1:continue
+  if (p-hit).dot(n)<0:n=-n
+  if distance<.014 and n.z<-.25:n=-n
+  grid=.07 if group==28 else min(.147,max(.04,r))
+  key=tuple(round(k/grid) for k in hit)
+  if key in seen:continue
+  seen.add(key)
+  size=float(r)*u.uniform(.86,1.74)
+  fern=group==28 and u.random()<.32
+  if fern:size*=1.58
+  if asset.startswith('wild'):size*=.65
+  spray(hit-n*min(.003,.024*size),n,size,seed,fern)
+ print(asset,'attached leaf sprays',len(seen),flush=True)
+
 def wood(ctrl,r,end,seed,coils=3,c=oak,flute=.235):
  reset(seed)
  q=path(ctrl,3 if low else 6)
  for i in range(1,len(q)-1):
   q[i]+=noise_vector(q[i]*2.7+V((seed%13,2,3)))*r*.19*sin(pi*i/(len(q)-1))
  tube(q,r,end,c,21 if r>.15 else 11,flute)
- # Break up cylindrical contours with moss hummocks and fronds growing in clumps.
+ # Small shoots growing out of the bark, independent of the root curl seed.
  sprout=random.Random(941+seed)
  if not low:
   for k in range(1,len(q)-1):
@@ -136,20 +218,9 @@ def wood(ctrl,r,end,seed,coils=3,c=oak,flute=.235):
    tan=(q[k+1]-q[k-1]).normalized()
    vec=V((sprout.uniform(-.6,.6),sprout.uniform(-1.,.15),sprout.uniform(.2,1)))
    out=(vec-tan*vec.dot(tan)).normalized();side=out.cross(tan)
-   origin=q[k]+out*radius*.96
-   size=radius*sprout.uniform(.14,.29)
-   bead(origin,size,size*.78,moss,5)
-   for j in range(8):
-    a=j*2.4
-    foot=origin+side*(cos(a)*size)+tan*(sin(a)*size)
-    d=(out*sprout.uniform(.27,1.18)+side*sin(a)+tan*cos(a))*size
-    e=out.cross(d)*.23
-    tip=foot+d-Z*size*sprout.uniform(.1,.71)
-    shade=sprout.choice([(64,76,42,3),(93,82,46,3),(61,80,57,3),(84,50,44,3)])
-    base=vert(foot-out*size*.65,shade)
-    mid=foot.lerp(tip,.49)+Z*size*.08
-    vert(mid+e,shade);vert(tip,shade);vert(mid-e,shade)
-    quad(base,base+1,base+2,base+3)
+   origin=q[k]+out*radius*.82
+   size=min(.256,radius*sprout.uniform(.26,.67))
+   spray(origin,out,size,seed*131+k)
  for j in range(coils):
   a=j*2.4+U(-.38,.38);b=U(-4.8,4.8);f=U(.74,1.1)
   tendril=[]
@@ -191,8 +262,8 @@ def beard(x,y,z,L,seed):
   tube(q,radius,.002,pick([soot,moss,wine]),5,.19)
   if not low and j%2==0:
    for k in range(4,13,2):
-    bulb=q[k];w=U(.014,.047)
-    bead(bulb,w,w*1.82,moss,5)
+    w=U(.014,.047)
+    spray(q[k],V((sin(k+a),cos(k+a),-.36)).normalized(),w*2.56,seed*271+j*19+k)
    bead(q[-1],.013,.031,dew,6)
 def foreground():
  # Route around the steam pipe and burrow into the damp soil.
@@ -282,8 +353,23 @@ def build(name):
  global points,colors,faces,low
  points=[];colors=[];faces=[];low=name.endswith('-low')
  isRoot=name.startswith('roots')
- if isRoot:foreground()
- else:ridge()
+ with (src/(name+'.bin')).open('rb') as file:
+  n,m=np.fromfile(file,'I',2);v=np.fromfile(file,'B',n*24).reshape(-1,24);tri=np.fromfile(file,'I').reshape(-1,3)
+ with np.load(src/(name+'.npz')) as mossData:
+  tri=np.delete(tri,mossData['delete'],axis=0)
+  colonize(name,mossData['sites'],v,tri)
+ if isRoot:
+  foreground()
+  # V10 group 33 starts with the silk material. Keep its existing woody stalks.
+  cut=np.flatnonzero((v[:,15]==5)&(v[:,23]==0))[0]
+  assert np.all(v[cut,12:16]==[252,161,141,5]) and not np.any((tri.min(1)<cut)&(tri.max(1)>=cut))
+  keep=(np.arange(n)<cut)|((v[:,15]==2)&(v[:,23]==0))
+  tri=(np.cumsum(keep)-1)[tri[keep[tri].all(1)]].astype('I')
+  v=v[keep]
+ elif name.startswith('crown'):ridge()
+ # Compact the streams after removing the old clumps.
+ keep,remap=np.unique(tri,return_inverse=True)
+ tri=remap.reshape(-1,3).astype('I');v=v[keep]
  mesh=bpy.data.meshes.new(name)
  mesh.from_pydata(points,[],faces);mesh.update()
  obj=bpy.data.objects.new(name,mesh);bpy.context.scene.collection.objects.link(obj)
@@ -303,7 +389,7 @@ def build(name):
   attr.data.foreach_set('color',np.column_stack(((c[:,:3]/255)**2,np.ones(len(c)))).astype('f').ravel())
   ids=c[np.array(faces)[:,0],3]
   for j,family in enumerate(np.unique(ids)):
-   mat=bpy.data.materials.new({0:'孢子',2:'湿皮',3:'苔衣',5:'丝脉',7:'绡瓣',8:'花蕊',9:'树脂',10:'露滴'}[family])
+   mat=bpy.data.materials.new({0:'孢子',2:'湿皮',3:'苔衣',5:'丝脉',7:'绡瓣',8:'花蕊',9:'树脂',10:'露滴',11:'附生小叶'}[family])
    mat.use_nodes=True
    bs=mat.node_tree.nodes.get('Principled BSDF')
    tint=mat.node_tree.nodes.new('ShaderNodeVertexColor');tint.layer_name='Tint'
@@ -316,19 +402,10 @@ def build(name):
    mesh.materials.append(mat)
   mesh.polygons.foreach_set('material_index',np.unique(ids,return_inverse=True)[1].ravel().astype('i'))
  else:bpy.data.objects.remove(obj,do_unlink=True)
- with (src/(name+'.bin')).open('rb') as file:
-  n,m=np.fromfile(file,'I',2);v=np.fromfile(file,'B',n*24).reshape(-1,24);tri=np.fromfile(file,'I').reshape(-1,3)
- if isRoot:
-  # V10 group 33 starts with the silk material. Keep its existing woody stalks.
-  cut=np.flatnonzero((v[:,15]==5)&(v[:,23]==0))[0]
-  assert np.all(v[cut,12:16]==[252,161,141,5]) and not np.any((tri.min(1)<cut)&(tri.max(1)>=cut))
-  keep=(np.arange(n)<cut)|((v[:,15]==2)&(v[:,23]==0))
-  tri=(np.cumsum(keep)-1)[tri[keep[tri].all(1)]].astype('I')
-  v=v[keep]
  with (dest/(name+'.bin')).open('wb') as f:
   f.write(np.array([len(v)+len(q),tri.size+len(faces)*3],'I').tobytes())
   for a in (v,q,tri,np.array(faces,'I')+len(v)):f.write(a.tobytes())
  print(name,len(points),len(faces),flush=True)
-for key in ['roots','roots-low','crown','crown-low']:build(key)
+for key in ['roots','roots-low','crown','crown-low','nest','nest-low','wild','wild-low']:build(key)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str((root/'听澜·母树和绡瓣百合.blend').resolve()),compress=True)

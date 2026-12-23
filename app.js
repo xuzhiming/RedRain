@@ -1,12 +1,12 @@
-import {download,progress} from './download.js?v=4'
-import {walker,room,surface} from './walker.js?v=4'
+import {download,progress} from './download.js?v=5'
+import {walker,room,surface} from './walker.js?v=5'
 import {ambience} from './sound.js'
-import {pipeline} from "./pipeline.js?v=4"
-import {makeRain,impacts,rainfallMask} from "./rain.js?v=4"
-import {world} from './physics.js?v=4'
+import {pipeline} from "./pipeline.js?v=5"
+import {makeRain,impacts,rainfallMask} from "./rain.js?v=5"
+import {world} from './physics.js?v=5'
 import * as T from './three.module.min.js'
-import {dome,mat,tick,useBark,halos} from './shaders.js?v=4'
-import {clamp,route,trail,deck} from './route.js?v=4'
+import {dome,mat,tick,useBark,halos} from './shaders.js?v=5'
+import {clamp,route,trail,deck} from './route.js?v=5'
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=$('map').getContext('2d')
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.032,225),p=cam.position
 const err=e=>{
@@ -85,6 +85,7 @@ let draw,solid,nav,floor,angle=0,pitch=.026,flight=false,journey=false,travel=0,
 const keys=new Set,dist=Math.hypot,spots=[
  ['原机位',0,0,0,.026],['观测站',1.498,10.111,-.31,.105],['树根拱桥',7.35,11.88,.65,.21],['巢殿',11.78,13.97,.245,.153,9.44],['环塔',20.2,67,-2.19,-.54,28.4],['工作站内',-6.00,16.23,2.54,-.34]
 ]
+const startView=new URLSearchParams(location.search).get('view')==='bridge-leaves'?['桥冠近景',11,14,-.445,-.103,4.3]:spots[0]
 const layers={
  roots:[-4,4,1,6,8],moss:[-3,4,2,5,5.6],pool:[.2,4,2,8,4.8],
  trail:[1,23,3,34,8],herbs:[0,11,2,13,6],lab:[-10,1,11,19,16],
@@ -150,8 +151,8 @@ function cruise(v){
  journey=v;$('tour').classList.toggle('on',v);$('tour').textContent=v?'Ⅱ 暂停':'▷ 巡游'
  if(v){travel=clamp(-p.z,0,76);if(travel>75||Math.abs(p.x-trail(travel))>4)travel=0;place(trail(travel),travel,0,false)}
 }
-function go(i){
- const [,x,y,a,b,h]=spots[i]
+function go(i){moveToView(spots[i])}
+function moveToView([,x,y,a,b,h]){
  if(!nav)return;cruise(false);angle=a;pitch=b;place(x,y,h||0,!!h);stream();refreshUI=true
 }
 spots.forEach(([name],i)=>{
@@ -300,7 +301,7 @@ function frame(t){
 }
 // Use the same distance test as stream(), evaluated at the initial spawn.
 function entryLayers(){
- const [,x,y]=spots[0]
+ const [,x,y]=startView
  return Object.keys(layers).filter(k=>near(k,0,x,y))
 }
 async function prepare(name){
@@ -329,7 +330,7 @@ async function reveal(){
  await new Promise(requestAnimationFrame)
  draw=pipeline(renderer,scene,cam,base,active)
  nav=world(solid,floor);avatar=walker(nav,floor)
- go(0)
+ moveToView(startView)
  // Render the real view and its reflection behind the cover before the fade.
  move(0);tick(performance.now()*.001);hud();draw(performance.now())
  await new Promise(requestAnimationFrame)

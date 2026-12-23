@@ -10,6 +10,24 @@ for(const name of Object.keys(files)){
  const bytes=read(name)
  if(process.argv[2]&&!name.endsWith('-lite'))assert.ok(Buffer.from(bytes).equals(fs.readFileSync(process.argv[2]+'/'+name+'.bin')),name)
 }
+// New leaf midribs run from a fixed base to a flexible tip in both meshes.
+for(const layer of ['roots','crown','nest','wild'])for(const suffix of ['','-low']){
+ const name=layer+suffix,data=read(name),[nv,ni]=new Uint32Array(data,0,2)
+ const v=new Uint8Array(data,8,nv*24),p=new Float32Array(data,8,nv*6)
+ const idx=new Uint32Array(data,8+nv*24,ni)
+ let anchors=0,tips=0,bridge=0
+ for(const i of idx){
+  assert.ok(i<nv,name)
+  if(v[i*24+15]!==11)continue
+  const u=v[i*24+20],x=p[i*6],z=p[i*6+1],y=-p[i*6+2]
+  assert.ok(Number.isFinite(x+y+z)&&v[i*24+23]===0,name)
+  if(u===0)anchors++
+  if(u===255)tips++
+  if(layer==='crown'&&x>7&&x<10.5&&y>16&&y<19&&z>2&&z<5)bridge++
+ }
+ assert.ok(anchors&&tips&&(layer!=='crown'||bridge>100),name)
+}
+console.log('PASS  attached foliage on bridge, roots, nest and forest at both detail levels')
 // Petal coordinates and anther emission must survive both mesh detail levels.
 for(const name of ['roots','roots-low','crown','crown-low']){
  const data=read(name),[nv,ni]=new Uint32Array(data,0,2)
@@ -124,3 +142,5 @@ for(const dt of [.01,.016,.03,.06,.09]){
  }
 }
 console.log('PASS  enter and exit station, jump and land, wet and solid surfaces')
+
+assert.ok(nav.free(11,14,4.3,true),'bridge closeup needs clear air')
